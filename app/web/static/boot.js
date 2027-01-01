@@ -8,7 +8,7 @@
   if (p) d.dataset.palette = p;
   if (s === 'shelf') d.dataset.style = s; // another look altogether (shelf.css)
   if (b === 'off') d.dataset.blur = 'off'; // no blur anywhere, solid surfaces (glass.css)
-  if (h === 'color') d.dataset.heat = h; // the days in the red of the default theme instead of grey (app.css)
+  if (h !== 'grey') d.dataset.heat = 'color'; // the days in the red of the default theme unless grey is chosen (app.css)
   if (['nl', 'fr', 'zh-TW'].includes(l)) document.write(`<script type="module" src="${new URL(l + '.js', document.currentScript.src).pathname}"></script>`); // the words of i18n.js; written here it runs before app.js, in every browser
   try { // a new language or number format reloads the page: hidden until it is drawn (softIn in i18n.js)
     const keep = JSON.parse(sessionStorage.getItem('playtrail-soft')); sessionStorage.removeItem('playtrail-soft');
