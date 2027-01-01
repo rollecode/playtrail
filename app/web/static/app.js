@@ -1096,10 +1096,10 @@ async function coverWall(box) {
   box.classList.add('split');
 }
 
-// Footer: the version links to its release notes; a build without a version tag says nothing about it.
+// Footer: the version of this fork ends in the commit it was built from, and links to it.
 function footer(v) {
-  const repo = 'https://github.com/limcrfudeag51/playtrail';
-  const ver = /^v\d/.test(v || '') ? html`<a href="${repo}/releases/tag/${v}" target="_blank" rel="noopener">Playtrail ${v}</a>` : html`<span>Playtrail</span>`;
+  const repo = 'https://github.com/rollecode/playtrail', commit = /-fork-rolle-([0-9a-f]{7,40})$/.exec(v || '')?.[1];
+  const ver = commit ? html`<a href="${repo}/commit/${commit}" target="_blank" rel="noopener">Playtrail ${v}</a>` : html`<span>Playtrail</span>`;
   $('#foot').innerHTML = html`${ver}<span aria-hidden="true">·</span><a href="${repo}" target="_blank" rel="noopener">${tr('Source code')}</a>`.__raw;
   if (state.me.admin && state.me.updates !== false) keepUpdatesOff().then((off) => { if (off) state.me.checks = false; if (state.me.checks) return checkUpdate().then((u) => $('#cog')?.classList.toggle('has-upd', Boolean(u?.newer))); }).catch(() => {}); // unreachable: ask again next time
 }
