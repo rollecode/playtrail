@@ -66,6 +66,13 @@ type Server struct {
 	bioMu      sync.Mutex     // one bio at a time (bios.go)
 	spMu       sync.Mutex     // one lookup for the play button at a time (spotify.go)
 	spLast     time.Time
+	ai         *http.Client   // the AI service of your choice (ai.go), with the same checks as Navidrome
+	aiMu       sync.Mutex     // one question at a time
+	newMu      sync.Mutex     // held while a list of new music is changed (newmusic.go)
+	pickMu     sync.Mutex
+	picked     *store.Picks // the recommendations (foryou.go), worked out on pickDay
+	pickDay    string
+	similarMu  sync.Mutex // one page at a time that waits for its similar artists (similar.go)
 	outMu      sync.Mutex
 	outAt      map[string]int64 // when each service was last contacted (privacy.go)
 }
@@ -96,6 +103,7 @@ func New(st *store.Store, cfg Config, web fs.FS, log *slog.Logger) *Server {
 	s.HTTP = &http.Client{Timeout: 20 * time.Second, Transport: egress.Transport{Gate: s}}
 	s.Players = players.New(s.subsonic)
 	s.nd = s.subsonicClient()
+	s.ai = &http.Client{Timeout: aiWait, Transport: egress.Transport{Gate: s, Next: s.checkedDial(aiWait)}, CheckRedirect: noRedirect}
 	s.Players.SetHTTPClient(s.nd)
 	s.Players.OnPlay = s.recordPlay
 	return s
@@ -325,7 +333,7 @@ func isKnownSPARoute(p string) bool {
 	}
 	p = strings.TrimSuffix(p, "/")
 	switch p {
-	case "artists", "albums", "tracks", "genres", "history", "charts", "settings", "year", "order":
+	case "artists", "albums", "tracks", "genres", "history", "charts", "foryou", "settings", "year", "order":
 		return true
 	}
 	parts := strings.Split(p, "/")

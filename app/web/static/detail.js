@@ -2,6 +2,7 @@ import { html, raw, get, fmtNum, fmtDate, hm, dur, ago, sleeve, avatar, imgTag, 
 import { tr, LOC } from './i18n.js';
 import { appTag } from './apps.js';
 import { trackTimes } from './theme.js';
+import { getSimilar, similarBox, bindSimilar } from './similar.js';
 import { state, ic, ymd, bars, monthAt, monthLabelAt, topList, tile, facts } from './ui.js';
 import { genreLinks } from './genres.js';
 import { getBio, bioBox, bindBio } from './bio.js';
@@ -15,7 +16,7 @@ const actions = (key, ed) => (heroPlay(key) || ed ? html`<div class="inline acti
 
 // The banner takes the size of the cover next to it (640, the largest size Playtrail makes): one download for both.
 export async function artistPage(id, editHooks) {
-  const [a, m, ed, bio] = await Promise.all([get('artist/' + id), get('monthly?artist=' + id), state.me?.authed ? loadEdit() : null, getBio(id)]);
+  const [a, m, ed, bio, like] = await Promise.all([get('artist/' + id), get('monthly?artist=' + id), state.me?.authed ? loadEdit() : null, getBio(id), getSimilar(id)]);
   a.bio = bio;
   return { title: a.name, tint: a.image, back: ['/artists', tr('Artists')], body: html`
     ${a.image ? html`<div class="banner ar" aria-hidden="true">${raw(imgTag(a.image, 640))}</div>` : ''}
@@ -25,8 +26,9 @@ export async function artistPage(id, editHooks) {
     ${bioBox(bio)}
     <h2>${tr('Per month')}</h2>${bars(m.counts, monthLabelAt(m.from), { wide: true, month: monthAt(m.from) })}
     <h2>${tr('Top tracks')}</h2>${topList(a.tracks, 'track')}
-    <h2>${tr('Albums')}</h2><div class="scroll">${a.albums.map((x) => tile(x, 'album'))}</div>`,
-  after: () => { ed?.bindEdit('artist', a, editHooks); bindBio(id, bio); } };
+    <h2>${tr('Albums')}</h2><div class="scroll">${a.albums.map((x) => tile(x, 'album'))}</div>
+    ${similarBox(like)}`,
+  after: () => { ed?.bindEdit('artist', a, editHooks); bindBio(id, bio); bindSimilar(id, like, editHooks); } };
 }
 
 const day = (ts, opts) => { const d = new Date(ts * 1000); return d.toLocaleDateString(LOC, { day: 'numeric', month: 'short', ...opts, ...(d.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) }); };
