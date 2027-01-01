@@ -968,6 +968,8 @@ export default globalThis.playtrailWords = { // boot.js puts only the chosen lan
   'Change': 'Modifier',
   'This week': 'Cette semaine', 'This month': 'Ce mois-ci',
   'Enter your password to log out this device.': 'Saisis ton mot de passe pour déconnecter cet appareil.', 'Enter your password to log out all other devices.': 'Saisis ton mot de passe pour déconnecter tous les autres appareils.', 
+  'Show what plays now': 'Afficher le morceau en cours',
+  'With how far the track is. Asks Last.fm every 10 seconds while a page is open.': 'Avec sa progression. Interroge Last.fm toutes les 10 secondes tant qu’une page est ouverte.',
   "Fetches your listens, and genres if you switch that on. Gets your user name and API key there, and for genres the names of your artists.": "Récupère tes écoutes, et les genres si tu l’actives. Reçoit ton nom d’utilisateur et ta clé API sur ce service, et pour les genres les noms de tes artistes.",
   "Genres": "Genres",
   "No genres yet": "Pas encore de genres",

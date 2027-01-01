@@ -36,6 +36,7 @@ func (s *Server) routesAdmin(mux *http.ServeMux) {
 	for _, g := range genreSources {
 		w("POST /api/v1/follow/"+g.path+"/genres", s.setGenres(g))
 	}
+	w("POST /api/v1/follow/lastfm/playing", s.setFMNow)
 	mux.HandleFunc("GET /api/v1/privacy", s.requireLogin(s.getPrivacy, false))
 	w("POST /api/v1/privacy", s.setPrivacy)
 	mux.HandleFunc("GET /api/v1/images", s.requireLogin(s.imageStatus, false))
