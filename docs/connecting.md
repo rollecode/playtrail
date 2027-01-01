@@ -89,6 +89,12 @@ With both on, ListenBrainz only fills in the artists Last.fm has no genres for.
 
 Your most played artists go first, and new artists follow within minutes. Looking up 5 000 artists takes about 2 hours with Last.fm and 4 with ListenBrainz, longer when MusicBrainz is busy.
 
+## Artist bios
+
+With a connected Last.fm account and an API key, artist pages can show the bio from Last.fm. Open **Settings → Connections → Last.fm** and switch on **Show artist bios**.
+
+Playtrail looks up a bio when you open the page of an artist for the first time, in your own language if there is one, and keeps it on your server. Last.fm gets the name of that artist. The text is written by Last.fm listeners and shared under CC BY-SA.
+
 ## Check your first play
 
 Play a track through to the end. Open **History** in Playtrail and look under today's date. The logo next to it shows which app reported the listen.

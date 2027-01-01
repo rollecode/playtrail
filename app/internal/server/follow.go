@@ -471,6 +471,7 @@ func (s *Server) getFollow(f follower) http.HandlerFunc {
 		}
 		if f.pre == fmFollow.pre { // only whether there is a key, never the key
 			out["playing"] = s.St.Setting(fmNowSwitch, "") != "0"
+			out["bios"] = s.St.Setting(bioSwitch, "") == "1"
 			out["hasKey"], out["serverKey"] = s.St.Setting(f.k("key"), "") != "", s.Cfg.LastfmKey != ""
 		}
 		jsonOK(w, out)
@@ -543,7 +544,7 @@ func (s *Server) setFollow(f follower) http.HandlerFunc {
 
 func (s *Server) clearFollow(f follower) http.HandlerFunc {
 	return func(w http.ResponseWriter, _ *http.Request) {
-		for _, k := range []string{"user", "since", "floor", "history", "status", "key", "genres", "now", "half"} {
+		for _, k := range []string{"user", "since", "floor", "history", "status", "key", "genres", "now", "half", "bios"} {
 			if err := s.St.DeleteSetting(f.k(k)); err != nil {
 				jsonErr(w, 500, "Saving failed")
 				return

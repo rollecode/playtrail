@@ -162,6 +162,7 @@ func (s *Server) routesAPI(mux *http.ServeMux) {
 	r("genres", s.apiGenres)
 	r("genre/{key}", s.apiGenre)
 	r("artist/{id}", s.apiArtist)
+	r("artist/{id}/bio", s.apiBio)
 	r("album/{id}", s.apiAlbum)
 	mux.HandleFunc("GET /img/{id}/{size}", s.readable(s.serveImage))
 	s.routesAdmin(mux)

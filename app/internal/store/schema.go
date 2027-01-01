@@ -86,6 +86,9 @@ CREATE TABLE IF NOT EXISTS artist_genres (
   weight INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (artist_id, key)) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS genre_tries (artist_id INTEGER PRIMARY KEY REFERENCES artists(id) ON DELETE CASCADE, name TEXT NOT NULL, at INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS i_genres_key ON artist_genres(key, name);
+CREATE TABLE IF NOT EXISTS artist_bios (
+  artist_id INTEGER NOT NULL REFERENCES artists(id) ON DELETE CASCADE, lang TEXT NOT NULL, name TEXT NOT NULL,
+  text TEXT NOT NULL, url TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (artist_id, lang));
 -- left by a test build: a back-up holding a view is refused on restore
 DROP VIEW IF EXISTS credits; DROP VIEW IF EXISTS performers; DROP VIEW IF EXISTS album_credits;
 CREATE INDEX IF NOT EXISTS i_listens_ts ON listens(ts);
