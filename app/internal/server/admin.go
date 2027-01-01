@@ -53,6 +53,7 @@ func (s *Server) routesAdmin(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/v1/images", s.requireLogin(s.imageStatus, false))
 	mux.HandleFunc("GET /api/v1/images/items", s.requireLogin(s.pictureItems, false))
 	mux.HandleFunc("GET /api/v1/images/suggested/{id}", s.requireLogin(s.suggested, false))
+	w("POST /api/v1/image/{kind}/{id}/suggestions", s.pastedPictures)
 	mux.HandleFunc("GET /api/v1/image/{kind}/{id}/suggestions", s.requireLogin(s.suggestions, false))
 	w("POST /api/v1/images/retry", s.imageRetry)
 	w("POST /api/v1/images/recheck", s.imageRecheck)
@@ -225,6 +226,7 @@ var tableCols = map[string]string{
 	"artist_bios":     "artist_id,lang,name,text,url,at",
 	"artist_similar":  "artist_id,name,at,items",
 	"stranger_images": "key,image",
+	"image_credits":   "image,by,licence,url",
 	"loved":           "artist_key,title_key,artist,title,at,want",
 	"loved_on":        "service,artist_key,title_key,at,sent,seen",
 }
@@ -232,7 +234,7 @@ var tableCols = map[string]string{
 var restoreTables = []string{"artists", "albums", "tracks", "track_artists", "album_artists", "aliases", "listens", "settings", "links"}
 
 // optionalTables may be missing in older back-ups; they are emptied and refilled only when present.
-var optionalTables = []string{"artist_splits", "album_years", "merges", "merge_items", "heard_as", "heard_too", "later_credits", "not_dupes", "artist_genres", "genre_tries", "artist_bios", "artist_similar", "stranger_images", "loved", "loved_on"}
+var optionalTables = []string{"artist_splits", "album_years", "merges", "merge_items", "heard_as", "heard_too", "later_credits", "not_dupes", "artist_genres", "genre_tries", "artist_bios", "artist_similar", "stranger_images", "image_credits", "loved", "loved_on"}
 
 // resetTables hold state that points at the old data and must not survive a restore.
 var resetTables = []string{"playing", "image_tries", "relay_queue", "unplayed"}

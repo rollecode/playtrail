@@ -286,6 +286,7 @@ type Artist struct {
 	Albums  []Item  `json:"albums"`
 	Tracks  []Item  `json:"tracks"`
 	Genres  []Genre `json:"genres"`
+	Credit  *Credit `json:"credit,omitempty"`    // of the picture
 	Own     bool    `json:"genresOwn,omitempty"` // chosen by the user
 }
 
@@ -296,6 +297,7 @@ func (s *Store) GetArtist(id int64) (*Artist, error) {
 		return nil, err
 	}
 	a.Image = img.String
+	a.Credit = s.credit(a.Image)
 	s.DB.QueryRow(`SELECT count(*),coalesce(min(l.ts),0),coalesce(max(l.ts),0) FROM listens l
 		WHERE l.track_id IN (SELECT track_id FROM track_artists WHERE artist_id=?)`, id).Scan(&a.Plays, &a.First, &a.Last)
 	a.Seconds, _ = s.Seconds(0, 0, id, 0)

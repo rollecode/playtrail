@@ -3,7 +3,8 @@ import { html, api, AuthError, plural, toast, confirmModal, sleeve, avatar, morp
 import { ic } from './app.js';
 import { seg, place, activate } from './seg.js';
 import { tr } from './i18n.js';
-import { suggestBox, suggest, bindSuggest, forgetSuggestions, linksOff, takePictures } from './pictures.js';
+import { lastfm } from './foryou.js';
+import { suggestBox, suggest, bindSuggest, forgetSuggestions, pasteFm, linksOff, takePictures } from './pictures.js';
 import { mergeInto, mergeList } from './merge.js';
 import { genrePane, bindGenrePane } from './genres.js';
 import { bioPane, bindBioPane } from './bio.js';
@@ -30,6 +31,7 @@ export function editPanel(kind, item) {
       <div class="sheet-b" data-pane="img" role="tabpanel">
         <p class="pic-tip">${tr('You can also paste a picture or drop it here.')}</p>
         ${opt('image', 'Suggestions', suggestBox)}
+        ${opt('music', 'From Last.fm', html`<p>${tr('Open the photos there, select everything and copy it (Ctrl+A, Ctrl+C). Come back and paste (Ctrl+V): the first 8 are shown above.').replaceAll('Ctrl+', /Mac|iP/.test(navigator.platform) ? '⌘' : 'Ctrl+')}</p><a class="btn ghost" id="e-fm" href="${lastfm(...(artist ? [name] : [item.artists?.[0]?.title || '', name]))}/+images" target="_blank" rel="noopener">${ic('search')}${tr('Photos on Last.fm')}</a>`)}
         ${opt('refresh', 'Find automatically', html`<p>${tr('Playtrail looks for a picture online again.')}</p><button class="btn ghost" id="e-search" type="button">${ic('search')}${tr('Search again')}</button>`)}
         ${opt('link', 'From a link', html`<p id="e-urloff" hidden>${tr('This is switched off in Settings → Privacy')}</p><form class="inline" id="e-url"><input class="field" name="url" type="url" placeholder="https://…" aria-label="${tr('Link to a picture')}" required><button class="btn" type="submit">${tr('Use')}</button></form>`)}
         ${opt('upload', 'From your computer', html`<form class="inline" id="e-file"><label class="btn ghost filebtn">${ic('clip')}<input class="vh" name="file" type="file" accept="image/png,image/jpeg,image/gif" required><span data-fname>${tr('Choose a picture')}</span></label><button class="btn" type="submit">${tr('Upload')}</button></form>`)}
@@ -156,6 +158,7 @@ export function bindEdit(kind, item, { refresh, go }) {
   };
   bindSuggest(sug, () => it, (id) => picture({ suggestion: id }).finally(() => forgetSuggestions(kind, item.id)));
   const card = box.querySelector('.sheet-card');
+  box.addEventListener('paste', (e) => { if (!busy && pasteFm(sug, it, e.clipboardData.getData('text/html'))) { e.preventDefault(); e.stopPropagation(); } });
   takePictures(card, { mark: card, ready: () => !box.hidden && !busy && !box.querySelector('[data-pane="img"]').hidden, noLinks: () => noLinks, give: (body) => picture(body), signal: ctl.signal });
   $('#e-search').addEventListener('click', () => call(() => api(path, { method: 'POST', body: { search: true } }), tr('New picture found'), refresh));
   $('#e-url').addEventListener('submit', (e) => { e.preventDefault(); picture({ url: e.target.url.value }, e.submitter); });

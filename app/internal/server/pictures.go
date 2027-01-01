@@ -47,6 +47,29 @@ func (s *Server) suggestions(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 	}
+	s.offered(w, found)
+}
+
+// pastedPictures offers the pictures someone copied from the photo page of an artist or album on Last.fm.
+func (s *Server) pastedPictures(w http.ResponseWriter, r *http.Request) {
+	var in struct{ LastFM []string }
+	kind, id := r.PathValue("kind"), pathID(r)
+	if !decode(w, r, &in) {
+		return
+	}
+	if (kind != "artist" && kind != "album") || id <= 0 || s.Art == nil {
+		jsonErr(w, 400, "This is not possible")
+		return
+	}
+	found, err := s.Art.Pasted(r.Context(), kind, id, in.LastFM)
+	if err != nil {
+		jsonErr(w, 404, "Not found")
+		return
+	}
+	s.offered(w, found)
+}
+
+func (s *Server) offered(w http.ResponseWriter, found artwork.Suggestions) {
 	if found.Offers == nil {
 		found.Offers = []artwork.Offer{}
 	}

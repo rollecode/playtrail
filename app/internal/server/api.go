@@ -461,7 +461,16 @@ func (s *Server) apiArtist(w http.ResponseWriter, r *http.Request) {
 		jsonErr(w, 404, "Not found")
 		return
 	}
-	s.cachedJSON(w, "artist:"+strconv.FormatInt(id, 10), func() (any, error) { return s.St.GetArtist(id) })
+	s.cachedJSON(w, "artist:"+strconv.FormatInt(id, 10), func() (any, error) {
+		a, err := s.St.GetArtist(id)
+		if err == nil && s.Art != nil { // a picture that is missing here goes first
+			if a.Image == "" {
+				s.Art.Want("artist", id)
+			}
+			s.shown("album")(a.Albums, nil)
+		}
+		return a, err
+	})
 }
 
 func (s *Server) apiAlbum(w http.ResponseWriter, r *http.Request) {

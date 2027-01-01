@@ -38,12 +38,14 @@ var mbGap, itunesGap, spotifyGap, deezerGap = 1100 * time.Millisecond, 3 * time.
 // Endpoints can be overridden in tests.
 type Endpoints struct {
 	Deezer, MusicBrainz, CAA, SpotifyAPI, SpotifyAuth, ITunes string
+	AudioDB, Wikidata, Commons                                string
 	SpotifyID, SpotifySecret                                  string // both empty = Spotify off
 }
 
 func DefaultEndpoints() Endpoints {
 	return Endpoints{Deezer: "https://api.deezer.com", MusicBrainz: "https://musicbrainz.org/ws/2", CAA: "https://coverartarchive.org",
-		SpotifyAPI: "https://api.spotify.com/v1", SpotifyAuth: "https://accounts.spotify.com/api/token", ITunes: "https://itunes.apple.com"}
+		SpotifyAPI: "https://api.spotify.com/v1", SpotifyAuth: "https://accounts.spotify.com/api/token", ITunes: "https://itunes.apple.com",
+		AudioDB: "https://www.theaudiodb.com/api/v1/json/123", Wikidata: "https://www.wikidata.org/w/api.php", Commons: "https://commons.wikimedia.org/w/api.php"}
 }
 
 // Sources builds the enabled sources in lookup order (Spotify first if there are keys, then caa, deezer).
@@ -58,8 +60,14 @@ func Sources(enabled map[string]bool, ep Endpoints, hc *http.Client) []Source {
 	if enabled["deezer"] {
 		out = append(out, &deezer{base: ep.Deezer, hc: hc})
 	}
+	if enabled["audiodb"] {
+		out = append(out, &audiodb{base: ep.AudioDB, hc: hc})
+	}
 	if enabled["itunes"] {
 		out = append(out, &itunes{base: ep.ITunes, hc: hc})
+	}
+	if enabled["wikimedia"] {
+		out = append(out, &wikimedia{data: ep.Wikidata, commons: ep.Commons, hc: hc})
 	}
 	return out
 }
@@ -486,7 +494,11 @@ func (i *itunes) album(ctx context.Context, m store.Missing) (*itHit, error) {
 
 func (i *itunes) Find(ctx context.Context, kind string, m store.Missing) (string, error) {
 	if kind != "album" {
-		return "", nil
+		found, err := i.photo(ctx, m.Name)
+		if err != nil || len(found) == 0 {
+			return "", err
+		}
+		return found[0].full, nil
 	}
 	h, err := i.album(ctx, m)
 	if err != nil || h == nil {

@@ -701,4 +701,11 @@ export default globalThis.playtrailWords = { // boot.js puts only the chosen lan
   "This needs MusicBrainz, which is switched off in Settings → Privacy or on the server.": "Hiervoor is MusicBrainz nodig, en dat staat uit bij Instellingen → Privacy of op de server.",
   "A genre has 1 to 40 characters": "Een genre heeft 1 tot 40 tekens",
   "An artist can have 20 genres at most": "Een artiest kan hoogstens 20 genres hebben",
+  "Album cover": "Albumhoes",
+  "Photo: {by}": "Foto: {by}",
+  "Photos of artists for you to choose from, with the name of the maker. Gets the names of artists.": "Foto’s van artiesten waar je uit kunt kiezen, met de naam van de maker. Krijgt de namen van artiesten.",
+  "Open the photos there, select everything and copy it (Ctrl+A, Ctrl+C). Come back and paste (Ctrl+V): the first 8 are shown above.": "Open daar de foto’s, selecteer alles en kopieer het (Ctrl+A, Ctrl+C). Kom terug en plak (Ctrl+V): de eerste 8 staan dan hierboven.",
+  "Photos on Last.fm": "Foto’s op Last.fm",
+  "From Last.fm": "Van Last.fm",
+  "Artist photos. Gets the names of artists.": "Artiestenfoto’s. Krijgt de namen van artiesten."
 };

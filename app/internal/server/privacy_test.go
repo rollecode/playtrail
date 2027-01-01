@@ -50,7 +50,7 @@ func onlineEnv(t *testing.T) (*tenv, *outside) {
 	e.srv.ai.Transport = e.srv.HTTP.Transport
 	ep := artwork.DefaultEndpoints()
 	ep.SpotifyID, ep.SpotifySecret = "id", "secret"
-	all := map[string]bool{"caa": true, "musicbrainz": true, "deezer": true, "itunes": true}
+	all := map[string]bool{"caa": true, "musicbrainz": true, "deezer": true, "itunes": true, "audiodb": true, "wikimedia": true}
 	e.srv.Cfg.RelayURL, e.srv.Cfg.RelayToken = "https://relay.example/1", "x"
 	e.srv.Art = &artwork.Fetcher{Store: e.st, Dir: filepath.Join(e.dir, "images"), Gate: e.srv, ImageTransport: o,
 		Log: slog.New(slog.NewTextHandler(io.Discard, nil)), Sources: artwork.Sources(all, ep, &http.Client{Transport: egress.Transport{Next: o}})}
@@ -74,6 +74,7 @@ func everythingThatGoesOut(t *testing.T, e *tenv, tok string) {
 	var wg sync.WaitGroup
 	wg.Go(func() { e.srv.Art.Run(stop, time.Hour) })
 	e.do("GET", "/api/v1/album/1", nil, nil) // looks up the discs
+	e.do("GET", "/api/v1/image/artist/1/suggestions", nil, nil)
 	e.do("GET", "/api/v1/spotify/track/1", nil, nil)
 	for _, f := range followers {
 		e.srv.followOnce(t.Context(), f)
@@ -119,7 +120,7 @@ func TestNothingGoesOut(t *testing.T) {
 	setOut(t, e, "", true)
 	everythingThatGoesOut(t, e, tok)
 	hosts := o.reset()
-	for _, want := range []string{"api.deezer.com", "itunes.apple.com", "coverartarchive.org", "musicbrainz.org", "accounts.spotify.com",
+	for _, want := range []string{"api.deezer.com", "itunes.apple.com", "www.theaudiodb.com", "www.wikidata.org", "coverartarchive.org", "musicbrainz.org", "accounts.spotify.com",
 		"api.listenbrainz.org", "ws.audioscrobbler.com", "relay.example", "api.github.com", "pictures.example", "labs.api.listenbrainz.org", "ai.example"} {
 		if !slices.Contains(hosts, want) {
 			t.Errorf("switched on again, but %s was not contacted (%v)", want, slices.Compact(slices.Sorted(slices.Values(hosts))))

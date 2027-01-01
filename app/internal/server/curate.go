@@ -156,7 +156,7 @@ func (s *Server) setImage(w http.ResponseWriter, r *http.Request) {
 			jsonErr(w, 409, offMsg)
 			return
 		}
-		picture, err = s.Art.FromURL(r.Context(), strings.TrimSpace(in.URL))
+		picture, err = s.Art.FromURL(r.Context(), artwork.LastFMPhoto(strings.TrimSpace(in.URL)))
 	}
 	if err != nil {
 		jsonErr(w, 400, userImageErr(err))

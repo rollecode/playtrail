@@ -70,6 +70,8 @@ Online lookups can send artist and album names to a provider. You can switch eac
 | --- | --- | --- |
 | `PLAYTRAIL_DISABLE_DEEZER` | `false` | Deezer artwork |
 | `PLAYTRAIL_DISABLE_ITUNES` | `false` | iTunes artwork and release years |
+| `PLAYTRAIL_DISABLE_AUDIODB` | `false` | TheAudioDB artist photos |
+| `PLAYTRAIL_DISABLE_WIKIMEDIA` | `false` | Wikimedia Commons artist photos |
 | `PLAYTRAIL_DISABLE_COVER_ART_ARCHIVE` | `false` | Cover Art Archive artwork |
 | `PLAYTRAIL_DISABLE_MUSICBRAINZ` | `false` | MusicBrainz metadata and release years |
 

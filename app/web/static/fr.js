@@ -1122,4 +1122,11 @@ export default globalThis.playtrailWords = { // boot.js puts only the chosen lan
   "This needs MusicBrainz, which is switched off in Settings → Privacy or on the server.": "Il faut MusicBrainz, qui est désactivé dans Réglages → Confidentialité ou sur le serveur.",
   "A genre has 1 to 40 characters": "Un genre comporte de 1 à 40 caractères",
   "An artist can have 20 genres at most": "Un artiste peut avoir 20 genres au maximum",
+  "Album cover": "Pochette",
+  "Photo: {by}": "Photo : {by}",
+  "Photos of artists for you to choose from, with the name of the maker. Gets the names of artists.": "Des photos d’artistes parmi lesquelles choisir, avec le nom de l’auteur. Reçoit les noms des artistes.",
+  "Open the photos there, select everything and copy it (Ctrl+A, Ctrl+C). Come back and paste (Ctrl+V): the first 8 are shown above.": "Ouvre les photos là-bas, sélectionne tout et copie (Ctrl+A, Ctrl+C). Reviens et colle (Ctrl+V) : les 8 premières s’affichent ci-dessus.",
+  "Photos on Last.fm": "Photos sur Last.fm",
+  "From Last.fm": "Depuis Last.fm",
+  "Artist photos. Gets the names of artists.": "Photos d’artistes. Reçoit les noms des artistes."
 };

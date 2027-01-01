@@ -101,6 +101,18 @@ The page **For you** can also show artists and albums that you do not know yet. 
 
 Open **Settings → Connections → Last.fm** and switch on **Suggest new music**. Once a week Playtrail then asks Last.fm which artists are similar to the 30 you play most now, and which of their albums are known best. It leaves out what is in your history already. Last.fm gets the names of those 30 artists. The list stays on your server, so the page itself loads nothing from outside.
 
+## Artist photos
+
+Open the artist and choose **Edit → Picture**. **Suggestions** shows 8 photos from Deezer, TheAudioDB, Apple Music, Wikimedia Commons and, if you set it up, Spotify. When there are fewer, covers of the artist fill the rest. Pick one to use it. A photo from Wikimedia Commons gets a line with its maker and licence on the artist page.
+
+Last.fm gives other apps a grey star instead of a photo and keeps programs off its photo pages, so your own browser fetches them: press **Photos on Last.fm**, select everything there, copy it, come back and paste. The first 8 photos are then the ones to choose from. For another photo, copy the address of its page and paste it under **From a link**.
+
+For an album, pasting from the photo page on Last.fm works there too.
+
+Deezer gives small artists the cover of one of their albums. Playtrail then asks TheAudioDB and Apple Music for a photo, and uses the cover only when nobody has one.
+
+A picture you set yourself, by link or upload, stays until you change it or press **Search again**.
+
 ## Similar artists
 
 With a connected Last.fm account and an API key, artist pages can end with similar artists. Open **Settings → Connections → Last.fm** and switch on **Look up similar artists**.

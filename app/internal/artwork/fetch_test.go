@@ -67,10 +67,10 @@ func TestFetcherSavesAlbumCover(t *testing.T) {
 	f := &Fetcher{Store: st, Dir: filepath.Join(dir, "images"), Gate: egress.Open{}, ImageTransport: imageFixture(pic), Log: slog.New(slog.NewTextHandler(io.Discard, nil)),
 		Sources: Sources(map[string]bool{"deezer": true}, Endpoints{Deezer: srv.URL}, hc)}
 
-	if _, n := f.round(t.Context(), 10); n != 1 {
-		t.Fatalf("want 1 saved picture, got %d", n)
+	if _, n := f.round(t.Context(), 10); n != 2 {
+		t.Fatalf("want 2 saved pictures, got %d", n)
 	}
-	// the album is filled; the artist (other name on Deezer) stays empty and is marked
+	// the album is filled; the artist (other name on Deezer) gets that cover
 	if m, _ := st.MissingImages("album", 10); len(m) != 0 {
 		t.Fatal("album still has no picture")
 	}

@@ -100,6 +100,8 @@ CREATE TABLE IF NOT EXISTS artist_bios (
   artist_id INTEGER NOT NULL REFERENCES artists(id) ON DELETE CASCADE, lang TEXT NOT NULL, name TEXT NOT NULL,
   text TEXT NOT NULL, url TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (artist_id, lang));
 CREATE TABLE IF NOT EXISTS artist_similar (artist_id INTEGER PRIMARY KEY REFERENCES artists(id) ON DELETE CASCADE, name TEXT NOT NULL, at INTEGER NOT NULL, items TEXT NOT NULL);
+-- makers of the pictures that may only be shown with their name
+CREATE TABLE IF NOT EXISTS image_credits (image TEXT PRIMARY KEY, by TEXT NOT NULL, licence TEXT NOT NULL, url TEXT NOT NULL) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS stranger_images (key TEXT PRIMARY KEY, image TEXT NOT NULL);
 -- left by a test build: a back-up holding a view is refused on restore
 DROP VIEW IF EXISTS credits; DROP VIEW IF EXISTS performers; DROP VIEW IF EXISTS album_credits;

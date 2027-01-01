@@ -110,16 +110,25 @@ func (f *Fetcher) Suggest(ctx context.Context, kind string, id int64) (out Sugge
 	}
 	found, partly, library := f.candidates(ctx, kind, m)
 	out.Partly, out.Library = partly, library
+	if kind == "artist" {
+		found = append(found[:min(len(found), maxLooked-maxOffered)], f.ownCovers(id)...)
+	}
+	out.Offers = f.offer(ctx, kind, id, found)
+	if slices.ContainsFunc(out.Offers, func(o Offer) bool { return o.Source == "navidrome" }) {
+		out.Library = "found"
+	}
+	return out, ctx.Err()
+}
+
+// offer looks at what was found and remembers it, so it can be accepted.
+func (f *Fetcher) offer(ctx context.Context, kind string, id int64, found []candidate) (out []Offer) {
 	epoch := f.epoch.Load()
 	for _, c := range f.previews(ctx, found) {
-		if c.source == "navidrome" {
-			out.Library = "found"
-		}
-		out.Offers = append(out.Offers, Offer{ID: uuid.NewString(), Title: c.title, Artist: c.artist, Source: c.source, Sure: c.rank == 0,
+		out = append(out, Offer{ID: uuid.NewString(), Title: c.title, Artist: c.artist, Source: c.source, Sure: c.rank == 0,
 			kind: kind, item: id, epoch: epoch, full: c.full, raw: c.raw, preview: c.preview})
 	}
-	f.offers.add(out.Offers)
-	return out, ctx.Err()
+	f.offers.add(out)
+	return out
 }
 
 // candidates asks all sources at the same time.
@@ -161,6 +170,9 @@ func (f *Fetcher) candidates(ctx context.Context, kind string, m store.Missing) 
 	for i, a := range all {
 		wg.Go(func() {
 			found[i], errs[i] = a.ask(ctx)
+			if kind == "artist" {
+				return // the more sources answer, the more photos there are to choose from
+			}
 			if slices.ContainsFunc(found[i], func(c candidate) bool { return rank(kind, m, c.title, c.artist) == 0 }) {
 				time.AfterFunc(moreTime, cancel)
 			} else if len(found[i]) > 0 {
@@ -297,7 +309,7 @@ func (f *Fetcher) Accept(ctx context.Context, kind string, item int64, id string
 	if err != nil {
 		return "", fmt.Errorf("download failed: %w", err)
 	}
-	return f.save(raw)
+	return f.credited(f.gated(ctx), o, func() (string, error) { return f.save(raw) })
 }
 
 // offerBox remembers the latest offers, in memory only.
@@ -426,7 +438,7 @@ func (sp *spotify) Suggest(ctx context.Context, kind string, m store.Missing) (o
 
 func (i *itunes) Suggest(ctx context.Context, kind string, m store.Missing) (out []candidate, err error) {
 	if kind != "album" {
-		return nil, nil
+		return i.photo(ctx, m.Name)
 	}
 	small := func(h itHit) string { return strings.Replace(h.Art, "100x100bb", "300x300bb", 1) }
 	term := strings.TrimSpace(m.Artist + " " + bare(m.Name))

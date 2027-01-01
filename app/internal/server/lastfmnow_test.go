@@ -39,6 +39,10 @@ func (f *lastfmNow) start(t *testing.T) *Server {
 			fmt.Fprint(w, `{"track":{"duration":"240000"}}`)
 			return
 		}
+		if r.URL.Query().Get("method") == "user.getlovedtracks" { // the hearts, see loved_test.go
+			fmt.Fprint(w, `{"lovedtracks":{"track":[],"@attr":{"total":"0"}}}`)
+			return
+		}
 		f.asked++
 		var list []string
 		if f.playing != "" {

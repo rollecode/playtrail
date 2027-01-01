@@ -132,6 +132,8 @@ func LoadConfig() (Config, error) {
 			"caa":         !envBool("PLAYTRAIL_DISABLE_COVER_ART_ARCHIVE", false),
 			"deezer":      !envBool("PLAYTRAIL_DISABLE_DEEZER", false),
 			"itunes":      !envBool("PLAYTRAIL_DISABLE_ITUNES", false),
+			"audiodb":     !envBool("PLAYTRAIL_DISABLE_AUDIODB", false),
+			"wikimedia":   !envBool("PLAYTRAIL_DISABLE_WIKIMEDIA", false),
 			"musicbrainz": !envBool("PLAYTRAIL_DISABLE_MUSICBRAINZ", false),
 		},
 	}

@@ -22,7 +22,7 @@ export async function artistPage(id, editHooks) {
   return { title: a.name, tint: a.image, back: ['/artists', tr('Artists')], body: html`
     ${a.image ? html`<div class="banner ar" aria-hidden="true">${raw(imgTag(a.image, 640))}</div>` : ''}
     <div class="hero">${avatar(a.id, a.name, a.image, 640)}<div><h1 class="ttl" style="font-size:clamp(34px,6vw,56px)">${a.name}</h1>
-      ${facts([[fmtNum(a.plays), a.plays === 1 ? 'listen' : 'listens'], [hours(a.seconds), 'listening time'], [fmtNum(a.albums.length), a.albums.length === 1 ? 'album' : 'albums'], [a.first ? fmtDate(a.first) : '-', 'first listen'], [a.last ? ago(a.last) : '-', 'last listen']])}${genreLinks(a.genres)}${actions('artist/' + a.id, ed)}</div></div>
+      ${facts([[fmtNum(a.plays), a.plays === 1 ? 'listen' : 'listens'], [hours(a.seconds), 'listening time'], [fmtNum(a.albums.length), a.albums.length === 1 ? 'album' : 'albums'], [a.first ? fmtDate(a.first) : '-', 'first listen'], [a.last ? ago(a.last) : '-', 'last listen']])}${genreLinks(a.genres)}${a.credit ? html`<p class="muted small"><a href="${a.credit.url}" target="_blank" rel="noopener">${tr('Photo: {by}', { by: [a.credit.by, a.credit.licence].filter(Boolean).join(', ') })}</a></p>` : ''}${actions('artist/' + a.id, ed)}</div></div>
     ${ed ? ed.editPanel('artist', a) : ''}
     ${bioBox(bio)}
     <h2>${tr('Per month')}</h2>${bars(m.counts, monthLabelAt(m.from), { wide: true, month: monthAt(m.from) })}

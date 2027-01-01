@@ -281,6 +281,9 @@ func (f *Fetcher) round(ctx context.Context, limit int) (full bool, saved int) {
 				return true, saved
 			}
 			ok, miss := f.one(ctx, kind, m, true)
+			if !ok && kind == "artist" && miss == (outcome{}) {
+				ok = f.coverFor(ctx, m)
+			}
 			if f.stale(ctx) || (!ok && ctx.Err() != nil) { // restore or shutdown: do not record a failed attempt
 				return false, saved
 			}
@@ -509,6 +512,9 @@ func (f *Fetcher) link(ctx context.Context, q question, kind string, m store.Mis
 	}
 	if m.Image != "" {
 		f.Store.DeleteUnreferencedImage(f.Dir, m.Image)
+	}
+	if kind == "album" {
+		f.Store.RetryArtistsOf(m.ID) // those without a photo can use this cover, see coverFor
 	}
 	f.Log.Info("picture saved", "source", q.source, "kind", kind, "name", m.Name)
 	return true, true, nil

@@ -182,6 +182,7 @@ func (s *Store) DeleteUnreferencedImage(dir string, ids ...string) {
 			+ (SELECT count(*) FROM merges WHERE from_image=? OR into_image=?)
 			+ (SELECT count(*) FROM settings WHERE k=? OR k>? AND k<?)`, img, img, img, img, img, oldPicture+img, oldPicture+img+":", oldPicture+img+";").Scan(&refs) == nil && refs == 0 {
 			_ = os.RemoveAll(filepath.Join(dir, img[:2], img))
+			_, _ = s.DB.Exec(`DELETE FROM image_credits WHERE image=?`, img)
 		}
 	}
 }

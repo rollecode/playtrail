@@ -7,9 +7,10 @@ import { ic, empty, reduced, reveal } from './ui.js';
 import { seg, place, activate } from './seg.js';
 import { logo, logoMode } from './apps.js';
 
-const SOURCE = { navidrome: 'Navidrome', spotify: 'Spotify', caa: 'Cover Art Archive', deezer: 'Deezer', itunes: 'Apple Music', lastfm: 'Last.fm' };
+const SOURCE = { navidrome: 'Navidrome', spotify: 'Spotify', caa: 'Cover Art Archive', deezer: 'Deezer', itunes: 'Apple Music', lastfm: 'Last.fm', audiodb: 'TheAudioDB', wikimedia: 'Wikimedia Commons', cover: 'Album cover' };
+const PLAIN = [SOURCE.caa, SOURCE.audiodb, SOURCE.wikimedia, SOURCE.cover]; // these have no logo here
 /** Where a suggestion comes from: a small logo on the picture, drawn or original as chosen in Settings → Display; the name is in the tooltip and the label of the button. */
-const origin = (from) => html`<span class="sg-from" aria-hidden="true">${from === SOURCE.caa ? ic('image') : raw(logo(from, 'i ap', logoMode() === 'real'))}</span>`;
+const origin = (from) => html`<span class="sg-from" aria-hidden="true">${PLAIN.includes(from) ? ic('image') : raw(logo(from, 'i ap', logoMode() === 'real'))}</span>`;
 const PAGE = 60;
 const keyOf = (it) => `${it.kind}/${it.id}`;
 const small = (id) => `/api/v1/images/suggested/${encodeURIComponent(id)}`;
@@ -44,7 +45,7 @@ export async function suggest(box, it) {
   const none = r.off ? tr('Searching online is switched off in Settings → Privacy.') : r.partly ? tr('Nothing found, but not every source answered.') : tr('Nothing found. Use a link or a picture of your own.');
   const own = r.library === 'none' ? html`<p class="sg-none">${tr('Navidrome has no cover for this album.')}</p>` : r.library === 'failed' ? html`<p class="sg-none">${tr('Navidrome did not answer.')}</p>` : '';
   put(r.items.length
-    ? html`${r.items.map((s) => { const what = [s.title, s.artist].filter(Boolean).join(' · '), from = SOURCE[s.source] || s.source;
+    ? html`${r.items.map((s) => { const what = [s.title, s.artist].filter(Boolean).join(' · '), from = s.source === 'cover' ? tr(SOURCE.cover) : SOURCE[s.source] || s.source;
       return html`<button type="button" class="sg${round}" data-sg="${s.id}" title="${from}: ${what}" aria-label="${tr('Use {x}', { x: `${what}, ${from}` })}"><span class="sg-p"><img src="${small(s.id)}" alt="" decoding="async">${origin(from)}</span><span class="t">${s.title}</span>${s.artist ? html`<span class="s">${s.artist}</span>` : ''}</button>`; })}${r.partly && !r.items.some((s) => s.sure) ? html`<p class="sg-none">${tr('Not every source answered.')} <button type="button" class="btn ghost" data-again>${tr('Try again')}</button></p>` : ''}${own}`
     : html`<p class="sg-none">${none}${r.partly ? html` <button type="button" class="btn ghost" data-again>${tr('Try again')}</button>` : ''}</p>${own}`);
   return true;
@@ -65,6 +66,21 @@ export function bindSuggest(box, item, pick) {
     e.preventDefault();
     all[i + step]?.focus();
   });
+}
+/** Numbers of the pictures in a page copied from Last.fm, in the order they have there. */
+export function fmPictures(copied) {
+  const all = (re) => [...new Set([...copied.matchAll(re)].map((m) => m[1]))];
+  const linked = all(/\/\+images\/([0-9a-f]{32})/g);
+  return (linked.length ? linked : all(/\/i\/u\/[a-z0-9]+\/([0-9a-f]{32})/g)).slice(0, 12); // a few more than shown: some may be gone
+}
+/** Shows what someone copied from Last.fm instead; false when that is not a page with pictures. */
+export function pasteFm(box, it, copied) {
+  const lastfm = fmPictures(copied);
+  if (lastfm.length < 2) return false; // one link is for takePictures
+  found.set(keyOf(it), api(`image/${keyOf(it)}/suggestions`, { method: 'POST', body: { lastfm } }));
+  box.scrollIntoView({ block: 'center' });
+  suggest(box, it);
+  return true;
 }
 export const forgetSuggestions = (kind, id) => found.delete(`${kind}/${id}`);
 
