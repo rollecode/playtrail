@@ -10,7 +10,7 @@ import { syncMeta, homeMoves } from './theme.js';
 import { tr, LOC, TIME, translateStatic, softIn } from './i18n.js';
 import { albumRail, $, PERIODS, WHEN, periodQuery, anim, ls, state, reduced, ic, userAvatar, profileName, empty, runs, recentRow, bindRuns, topList, tile, nowCard, setNow, notNow, heatmap, clearObs, menuClear, reveal, riseIn, rewindYear } from './ui.js';
 import { chartsPage, chartsFromUrl, setRanking, comparisonLabel } from './rankings.js';
-import { libraryPage } from './library.js';
+import { libraryPage, lovedPage } from './library.js';
 import { forYouPage } from './foryou.js';
 import { historyPage, bindDelete } from './history.js';
 import { artistPage, albumPage, earlyPage, loadEdit } from './detail.js';
@@ -21,6 +21,7 @@ import { yearPage, wrapCta, holdStrip, holdBanner } from './year.js';
 import { editionOf } from './wrapedition.js';
 import { followPointer, growFrom } from './wrappill.js';
 import { initPlay } from './play.js';
+import { toggleLove, syncHearts, hasHearts } from './loved.js';
 
 const view = $('#view');
 const scrollAt = new Map();
@@ -172,7 +173,7 @@ function switchYear(to, from) {
 
 const ROUTES = [
   [/^\/$/, () => home()], [/^\/order$/, () => home(Boolean(state.me?.authed && state.me.grids))], [/^\/artists$/, () => libraryPage('artist', tr('Artists'))], [/^\/albums$/, () => libraryPage('album', tr('Albums'))],
-  [/^\/tracks$/, () => libraryPage('track', tr('Tracks'))], [/^\/history(?:\/(\d{4}-\d{2}-\d{2}))?$/, (m) => historyPage(m[1], navigate)], [/^\/charts$/, () => chartsPage(changeChartLimit, changeSpan, redrawList)], [/^\/foryou$/, forYouPage],
+  [/^\/tracks$/, () => libraryPage('track', tr('Tracks'))], [/^\/loved$/, lovedPage], [/^\/history(?:\/(\d{4}-\d{2}-\d{2}))?$/, (m) => historyPage(m[1], navigate)], [/^\/charts$/, () => chartsPage(changeChartLimit, changeSpan, redrawList)], [/^\/foryou$/, forYouPage],
   [/^\/genres$/, () => genresPage(editHooks.refresh)], [/^\/genre\/([^/]+)$/, (m) => genrePage(decodeURIComponent(m[1]))],
   [/^\/settings$/, async () => (await import('./settings.js')).settingsPage()], [/^\/year(?:\/(\d{4}))?$/, (m) => yearPage(m[1], switchYear, switchMonth)],
   [/^\/artist\/(\d+)$/, (m) => artistPage(m[1], editHooks)], [/^\/album\/(\d+)$/, (m) => albumPage(m[1], editHooks)],
@@ -181,7 +182,7 @@ const ROUTES = [
 document.addEventListener('load', (e) => { if (e.target.tagName === 'IMG') { e.target.classList.add('on'); e.target.closest('.uav')?.classList.add('loaded'); } }, true);
 document.addEventListener('error', (e) => { if (e.target.tagName === 'IMG') { e.target.closest('.sl,.av')?.classList.remove('has-img'); e.target.remove(); } }, true); // keep the generated artwork
 
-const menuItem = (path) => (path.startsWith('/artist/') ? '/artists' : path.startsWith('/album/') ? '/albums' : path.startsWith('/genre') ? '/artists' : path.startsWith('/history') ? '/history' : path.startsWith('/year') ? '/year' : path === '/order' ? '/' : path === '/charts' ? `/${state.tab}s` : path); // Charts sits in the library: light up the category it shows
+const menuItem = (path) => (path.startsWith('/artist/') ? '/artists' : path.startsWith('/album/') ? '/albums' : path.startsWith('/genre') ? '/artists' : path.startsWith('/history') ? '/history' : path.startsWith('/year') ? '/year' : path === '/order' ? '/' : path === '/loved' ? '/tracks' : path === '/charts' ? `/${state.tab}s` : path); // Charts sits in the library: light up the category it shows
 const tabItem = (path) => { const cur = menuItem(path); return ['/charts', '/albums', '/tracks', '/foryou'].includes(cur) ? '/artists' : cur; }; // Library = artists, albums, tracks, genres and For you
 /** The tab lights up on the tap itself, also when the page still has to come from the server. */
 function lightTab(path) {
@@ -717,6 +718,8 @@ followPointer();
 initPlay();
 document.addEventListener('click', (e) => {
   if (e.target.closest('[data-android-connect]')) { e.preventDefault(); window.PlaytrailAndroid.connectMusic(); return; }
+  const love = e.target.closest('[data-love]');
+  if (love) { toggleLove(love); return; }
   const dayCell = e.target.closest('[data-day],[data-ym]'); // a day in the heatmap or a month in an artist's chart
   if (dayCell) {
     if (lastPtr === 'touch' && armed !== dayCell) { armed = dayCell; const r = dayCell.getBoundingClientRect(); showTip(dayCell.dataset.tip + ' · ' + tr('tap again'), r.left + r.width / 2, r.top); clearTimeout(tipTimer); tipTimer = setTimeout(hideTip, 3500); return; } // a 10 px square: look first, open on the second tap
@@ -963,6 +966,7 @@ async function addFresh(slot, force = false, mark = true, card = false) {
     let added = false;
     if (prev && +prev.dataset.n === g.length) { // the same row stays, only its "5 min ago" moves on: no flashing covers
       prev.querySelector('.r').innerHTML = el.querySelector('.r').innerHTML;
+      prev.querySelector('.love').replaceWith(el.querySelector('.love'));
       if (prev.dataset.img !== el.dataset.img) { prev.querySelector('.sl').replaceWith(el.querySelector('.sl')); prev.dataset.img = el.dataset.img; } // its cover came in
       el = prev;
     } else if (prev) {
@@ -985,10 +989,12 @@ async function addFresh(slot, force = false, mark = true, card = false) {
 const nowKey = (now) => (now ? `${now.albumId}|${now.title}|${now.image || ''}` : '');
 let pollTimer = null, pollBusy = false, pollVer = null;
 async function pollNow() {
-  if (document.hidden || $('#app').hidden || !$('#nowslot') || pollBusy) return;
+  if (document.hidden || $('#app').hidden || pollBusy || !$('#nowslot') && !hasHearts()) return;
   pollBusy = true;
   try {
     const r = await api('now'), verChanged = r.ver !== pollVer;
+    await syncHearts(r.hearts);
+    if (!$('#nowslot')) return;
     setNow(r); pollVer = r.ver;
     const slot = $('#nowslot'), key = nowKey(state.now), changed = slot && slot.dataset.key !== key;
     if ((changed || verChanged) && $('#welcome')) { document.dispatchEvent(new Event('playtrail:refresh')); return; } // the first listen may be in
@@ -1111,12 +1117,15 @@ async function start() {
     const sso = new URLSearchParams(location.search).get('sso');
     if (sso) history.replaceState(history.state, '', location.pathname);
     if (sso && location.pathname === '/settings') (await import('./settings.js')).openSettings('sso', () => {}); // back in the part it was started from
+    const token = location.pathname === '/settings' && new URLSearchParams(location.search).get('token'); // back from last.fm, see lovedPart in settings.js
+    if (token) { history.replaceState(history.state, '', location.pathname); (await import('./settings.js')).openSettings('lastfm', () => {}); }
     const me = api('me');
     if (ls.get('playtrail-in')) pageFor(location.pathname)?.().catch(() => {}); // logged in last time: at the same time, not after it. render() finds the answers in memory
     state.me = await me;
     const said = ssoSays(sso, state.me.sso);
     if (state.me.gate && !state.me.authed) return showLogin(said);
     ls.set('playtrail-in', '1');
+    const allowed = token && state.me.authed && await api('follow/lastfm/allowed', { method: 'POST', body: { token } }).then(() => tr('Songs you love here are loved on Last.fm too.'), (e) => tr(e.message));
     $('#login').hidden = true; $('#app').hidden = false;
     syncAvatar();
     footer(state.me.version);
@@ -1126,6 +1135,7 @@ async function start() {
     firstPage = opened.catch(() => {});
     opened.then(() => state.me.authed && loadEdit()).catch(() => {}); // after the first page, so it does not slow that one down
     pollNow();
+    if (allowed) toast(allowed);
     if (said) { if (state.me.authed) toast(said); else showLogin(said); }
   } catch (err) {
     $('#login').hidden = true; $('#app').hidden = false; softIn();

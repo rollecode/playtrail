@@ -27,6 +27,10 @@ func (s *Server) routesAdmin(mux *http.ServeMux) {
 	w("POST /api/v1/navidrome", s.setNavidrome)
 	w("POST /api/v1/navidrome/now", s.navidromeNow)
 	w("DELETE /api/v1/navidrome", s.clearNavidrome)
+	mux.HandleFunc("GET /api/v1/jellyfin", s.requireLogin(s.getJellyfin, false))
+	w("POST /api/v1/jellyfin", s.setJellyfin)
+	w("POST /api/v1/jellyfin/now", s.jellyfinNow)
+	w("DELETE /api/v1/jellyfin", s.clearJellyfin)
 	for _, f := range followers {
 		mux.HandleFunc("GET /api/v1/follow/"+f.path, s.requireLogin(s.getFollow(f), false))
 		w("POST /api/v1/follow/"+f.path, s.setFollow(f))
@@ -221,18 +225,20 @@ var tableCols = map[string]string{
 	"artist_bios":     "artist_id,lang,name,text,url,at",
 	"artist_similar":  "artist_id,name,at,items",
 	"stranger_images": "key,image",
+	"loved":           "artist_key,title_key,artist,title,at,want",
+	"loved_on":        "service,artist_key,title_key,at,sent,seen",
 }
 
 var restoreTables = []string{"artists", "albums", "tracks", "track_artists", "album_artists", "aliases", "listens", "settings", "links"}
 
 // optionalTables may be missing in older back-ups; they are emptied and refilled only when present.
-var optionalTables = []string{"artist_splits", "album_years", "merges", "merge_items", "heard_as", "heard_too", "later_credits", "not_dupes", "artist_genres", "genre_tries", "artist_bios", "artist_similar", "stranger_images"}
+var optionalTables = []string{"artist_splits", "album_years", "merges", "merge_items", "heard_as", "heard_too", "later_credits", "not_dupes", "artist_genres", "genre_tries", "artist_bios", "artist_similar", "stranger_images", "loved", "loved_on"}
 
 // resetTables hold state that points at the old data and must not survive a restore.
 var resetTables = []string{"playing", "image_tries", "relay_queue", "unplayed"}
 
 // Private settings stay on this server: a backup leaves them out, and a restore keeps the ones that are here.
-const privateSettings = `(k LIKE 'subsonic\_%' ESCAPE '\' OR k IN ('follow_fm_key','ai_url','ai_key','ai_model') OR k LIKE 'out\_last:%' ESCAPE '\')`
+const privateSettings = `(k LIKE 'subsonic\_%' ESCAPE '\' OR k LIKE 'jellyfin\_%' ESCAPE '\' OR k IN ('follow_fm_key','follow_fm_secret','follow_fm_session','ai_url','ai_key','ai_model') OR k LIKE 'out\_last:%' ESCAPE '\')`
 
 func scrubBackupDB(path string) error {
 	db, err := sql.Open("sqlite", "file:"+path)
@@ -433,6 +439,7 @@ func (s *Server) restore(w http.ResponseWriter, r *http.Request) {
 		missing = s.Art.RepairBroken()
 	}
 	s.forgetPicks()
+	s.heartsList.Clear()
 	s.Changed()
 	jsonOK(w, map[string]any{"ok": true, "listens": n, "missing": missing})
 }
@@ -659,6 +666,9 @@ func replaceAll(ctx context.Context, conn *sql.Conn, last func(*sql.Tx) error) (
 		return 0, err
 	}
 	if _, err := tx.ExecContext(ctx, `INSERT OR REPLACE INTO main.settings(k,v) SELECT k,v FROM temp.keep_settings`); err != nil {
+		return 0, err
+	}
+	if _, err := tx.ExecContext(ctx, `DELETE FROM main.settings WHERE k IN (?,?,?)`, fmSession, navidromeHearts().pre+"_send", jellyfinHearts().pre+"_send"); err != nil { // hearts of the back-up go nowhere until you allow it again
 		return 0, err
 	}
 	lCols := tableCols["listens"]

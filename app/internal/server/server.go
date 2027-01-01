@@ -46,6 +46,9 @@ type Server struct {
 	loginLimit *limiter
 	hub        *Hub // everyone's servers; nil in single-server tests
 	ver        atomic.Int64
+	hearts     atomic.Int64 // when a heart last changed
+	heartsNext sync.Map     // per service: not asked about hearts before this (heartsync.go)
+	heartsList sync.Map     // per music server: the list of hearts it had last, as a hash
 	cacheMu    sync.RWMutex
 	gridsMu    sync.Mutex // see setHomeGrids
 	wallMu     sync.Mutex
@@ -66,9 +69,9 @@ type Server struct {
 	bioMu      sync.Mutex     // one bio at a time (bios.go)
 	spMu       sync.Mutex     // one lookup for the play button at a time (spotify.go)
 	spLast     time.Time
-	ai         *http.Client   // the AI service of your choice (ai.go), with the same checks as Navidrome
-	aiMu       sync.Mutex     // one question at a time
-	newMu      sync.Mutex     // held while a list of new music is changed (newmusic.go)
+	ai         *http.Client // the AI service of your choice (ai.go), with the same checks as Navidrome
+	aiMu       sync.Mutex   // one question at a time
+	newMu      sync.Mutex   // held while a list of new music is changed (newmusic.go)
 	pickMu     sync.Mutex
 	picked     *store.Picks // the recommendations (foryou.go), worked out on pickDay
 	pickDay    string
@@ -333,7 +336,7 @@ func isKnownSPARoute(p string) bool {
 	}
 	p = strings.TrimSuffix(p, "/")
 	switch p {
-	case "artists", "albums", "tracks", "genres", "history", "charts", "foryou", "settings", "year", "order":
+	case "artists", "albums", "tracks", "loved", "genres", "history", "charts", "foryou", "settings", "year", "order":
 		return true
 	}
 	parts := strings.Split(p, "/")

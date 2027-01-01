@@ -9,6 +9,7 @@ import { wireImport } from './importing.js';
 import { openPictures, picturesLeft } from './pictures.js';
 import { mergeList } from './merge.js';
 import { usersCard, wireUsers } from './users.js';
+import { heartSwitches, jfForm, jfHead, jfState, wireHearts } from './heartsync.js';
 import { privacyCard, wirePrivacy } from './privacy.js';
 import { gridsCard, wireGrids } from './homegrids.js';
 import { twoStepCard, ssoCard, devicesCard, wireAccount } from './account.js';
@@ -40,7 +41,7 @@ const loadAll = async () => {
     }));
   } catch (e) {
     if (e instanceof AuthError) throw e;
-    const paths = ['privacy', '2fa', 'oidc', 'sessions', 'tokens', 'importers', 'navidrome', 'images', 'me', 'apps', 'follow/listenbrainz', 'follow/lastfm', 'merges', 'ai'];
+    const paths = ['privacy', '2fa', 'oidc', 'sessions', 'tokens', 'importers', 'navidrome', 'images', 'me', 'apps', 'follow/listenbrainz', 'follow/lastfm', 'merges', 'ai', 'jellyfin'];
     const all = Object.fromEntries(await Promise.all(paths.map(async (p) => [p, await load(p)])));
     if (all.me.admin) all.users = await load('users');
     return all;
@@ -66,7 +67,7 @@ const CARD_IC = { 'tokens-card': 'key', 'nd-card': 'navidrome', 'img-card': 'ima
 /** The menu: per group its parts as [section, title, icon, the cards it shows]. The Android app adds "This phone" to the group 'connect'. */
 const GROUPS = [
   ['you', 'You', [['account', 'Account', 'user', ['acc-card', 'pw-card', 'tfa-card', 'sso-card', 'dev-card']], ['privacy', 'Privacy', 'shield', ['priv-card', 'look-card', 'conn-card', 'idp-card']], ['display', 'Display', 'palette', ['view-card']], ['homepage', 'Home page', 'home', ['grids-card']], ['language', 'Language and format', 'globe', ['lang-card']]]],
-  ['connect', 'Music', [['connections', 'Connections', 'plug', ['tokens-card', 'nd-card', 'lb-card', 'fm-card', 'ai-card']], ['library', 'Library', 'disc', ['dup-card', 'split-card', 'merged-card', 'img-card', 'apps-card']], ['import', 'Import and backup', 'inbox', ['imp-card', 'exp-card', 'bk-card', 'res-card']]]],
+  ['connect', 'Music', [['connections', 'Connections', 'plug', ['tokens-card', 'nd-card', 'jf-card', 'lb-card', 'fm-card', 'ai-card']], ['library', 'Library', 'disc', ['dup-card', 'split-card', 'merged-card', 'img-card', 'apps-card']], ['import', 'Import and backup', 'inbox', ['imp-card', 'exp-card', 'bk-card', 'res-card']]]],
   ['server', 'Server', [['users', 'Users', 'users', ['users-card']], ['updates', 'Updates', 'refresh', ['upd-card']]]]];
 const SEC_OF = Object.fromEntries(GROUPS.flatMap(([, , xs]) => xs.flatMap(([sec, , , cards]) => cards.map((c) => [c, sec]))));
 let cur = ls.get('playtrail-settings') || 'display'; // the open part is remembered on this device
@@ -74,9 +75,10 @@ let cur = ls.get('playtrail-settings') || 'display'; // the open part is remembe
 export function openSettings(sec, go) {
   if (sec === 'keys') { sec = 'connections'; openPart = 'tokens-card'; } // the first step on Home
   if (sec === 'sso') { sec = 'account'; openPart = 'sso-card'; }
+  if (sec === 'lastfm') { sec = 'connections'; openPart = 'fm-card'; }
   cur = sec; ls.set('playtrail-settings', cur); jumped = true; go();
 }
-const LOGO_CARD = { 'nd-card': 'navidrome', 'lb-card': 'listenbrainz', 'fm-card': 'Last.fm' };
+const LOGO_CARD = { 'nd-card': 'navidrome', 'jf-card': 'jellyfin', 'lb-card': 'listenbrainz', 'fm-card': 'Last.fm' };
 const cic = (id) => (LOGO_CARD[id] ? html`<span class="cic">${raw(logo(LOGO_CARD[id], 'i'))}</span>` : CARD_IC[id] ? html`<span class="cic">${ic(CARD_IC[id])}</span>` : '');
 const MANY = GROUPS.flatMap(([, , xs]) => xs.map(([, , , cards]) => cards)).filter((c) => c.length > 1).flat(); // these share one surface: stack()
 let openPart = ''; // the part that is unfolded, so it stays open when the page is drawn again
@@ -114,7 +116,7 @@ function appRow(a) {
 const group = (id, title, cards) => html`<section class="sgroup" id="${id}" aria-labelledby="${id}-h"><h2 class="grp" id="${id}-h">${tr(title)}</h2><div class="sgrid">${cards}</div></section>`;
 
 export async function settingsPage() {
-  const { privacy, '2fa': twoStep, oidc: sso, sessions, tokens, importers, navidrome: nd, images: img, me, apps: appList, 'follow/listenbrainz': lb, 'follow/lastfm': fm, merges, users, ai } = await takeEarly();
+  const { privacy, '2fa': twoStep, oidc: sso, sessions, tokens, importers, navidrome: nd, images: img, me, apps: appList, 'follow/listenbrainz': lb, 'follow/lastfm': fm, merges, users, ai, jellyfin: jf } = await takeEarly();
   const apps = Array.isArray(appList) ? oneEach(appList) : appList;
   for (const [id, d] of [['listenbrainz', lb], ['lastfm', fm]]) d.locked = connLocked(privacy, id);
   if (!me.failed) { state.me = me; syncAvatar(); }
@@ -174,7 +176,8 @@ export async function settingsPage() {
         <input class="field" name="password" type="password" placeholder="${tr('Password')}" required aria-label="${tr('Navidrome password')}" autocomplete="new-password"></div>
         <p id="ndhint" class="note">${tr('Create a key in Navidrome under Players & API keys. For older servers, choose Username and password.')}</p>
         <p id="ndpw" class="note">${tr(PW_GOES)}</p>
-        <div class="inline"><button class="btn" type="submit" ${nd.on && nd.off ? 'disabled' : ''}>${ic('plug')}${tr(nd.on ? 'Reconnect' : 'Connect')}</button>${nd.on ? html`<button class="btn ghost" type="button" id="ndoff">${tr('Disconnect')}</button>` : ''}</div></form>`)}`, ...ndHead(nd))}
+        <div class="inline"><button class="btn" type="submit" ${nd.on && nd.off ? 'disabled' : ''}>${ic('plug')}${tr(nd.on ? 'Reconnect' : 'Connect')}</button>${nd.on ? html`<button class="btn ghost" type="button" id="ndoff">${tr('Disconnect')}</button>` : ''}</div></form>`)}${(nd.on || nd.env) && nd.loved ? heartSwitches(nd.loved, srow) : ''}`, ...ndHead(nd))}
+      ${card('jf-card', 'Jellyfin', jf.on ? '' : 'Keeps your loved songs in step with your favourites there.', jf.failed ? bad('Jellyfin', jf.failed) : html`${connBody('jf', jf, jf.on, jfState(jf), jfForm(jf))}${jf.on ? heartSwitches(jf.loved, srow) : ''}`, ...jfFold(jf))}
       ${followCard(FOLLOW[0], lb)}
       ${followCard(FOLLOW[1], fm)}
       ${aiCard(ai)}
@@ -358,6 +361,15 @@ export async function settingsPage() {
       act(f.querySelector('[type=submit]'), () => api('ai', { method: 'POST', body: { url: f.url.value.trim(), key: f.key.value.trim(), model: f.model.value.trim() } }), tr('Saved')).then((ok) => { if (ok) refresh(); });
     });
     $('#aioff')?.addEventListener('click', (e) => act(e.currentTarget, async () => { await api('ai', { method: 'DELETE' }); refresh(); }));
+    wireHearts(root, why, act, refresh);
+    $('#fmallowf')?.addEventListener('submit', (e) => {
+      e.preventDefault(); const f = e.target;
+      act(f.querySelector('button'), async () => { // last.fm asks for your permission and sends you back to /settings?token=… (app.js)
+        const { url } = await api('follow/lastfm/allow', { method: 'POST', body: { secret: f.secret.value.trim() } });
+        location.href = `${url}&cb=${encodeURIComponent(location.origin + '/settings')}`;
+      });
+    });
+    $('#fmstop')?.addEventListener('click', (e) => act(e.currentTarget, async () => { await api('follow/lastfm/allow', { method: 'DELETE' }); refresh(); }));
     wireImport(why);
     $('#exp')?.addEventListener('submit', (e) => {
       e.preventDefault(); const format = e.target.format.value;
@@ -668,7 +680,8 @@ const connBody = (id, d, on, stateText, form) => !on ? form : html`<div class="c
       <div class="inline"><button class="btn" type="button" data-now ${d.off ? 'disabled' : ''}>${ic('refresh')}${tr('Fetch now')}</button>${form ? html`<button class="btn ghost" type="button" data-edit aria-expanded="false" aria-controls="${id}edit">${tr('Edit')}</button>` : ''}</div>
       ${form ? html`<div class="cedit" id="${id}edit"><div>${form}</div></div>` : ''}`;
 const CONNS = () => [...FOLLOW.map((v) => ({ card: v.card, id: v.id, path: 'follow/' + v.path, service: v.path, state: (d) => followState(v, d), head: (d) => followHead(v, d) })),
-  { card: 'nd-card', id: 'nd', path: 'navidrome', service: 'navidrome', state: ndState, head: ndHead }];
+  { card: 'nd-card', id: 'nd', path: 'navidrome', service: 'navidrome', state: ndState, head: ndHead },
+  { card: 'jf-card', id: 'jf', path: 'jellyfin', service: 'jellyfin', state: jfState, head: jfFold }];
 function wireConns(paintPrivacy) {
   for (const c of CONNS()) {
     const box = $('#' + c.card), sw = box?.querySelector('[data-conn]'), now = box?.querySelector('[data-now]');
@@ -730,13 +743,20 @@ const followState = (v, d) => !d.user ? ''
 const keyField = (d) => html`<input class="field" name="apiKey" type="password" ${d.hasKey || d.serverKey ? '' : 'required'} maxlength="32" autocomplete="off" spellcheck="false" aria-label="${tr('Last.fm API key')}"
   placeholder="${d.hasKey ? tr('Key saved; leave empty to keep it') : d.serverKey ? tr('Optional: the server has a key') : tr('Last.fm API key')}">`;
 const followFrom = (d) => { if (!d.history || !(d.from > 0)) return ['', '00:00']; const t = new Date(d.from * 1000); return [ymd(t), t.toTimeString().slice(0, 5)]; }; // the day and time chosen when connecting
+/** Loved songs come from Last.fm with the key that is there; loving them there needs the user's permission (loved.go). */
+const lovedPart = (l) => html`${heartSwitches(l, srow)}
+      <div id="fmallow">${l.send ? html`<p class="lvok">${ic('check')}<b>${tr('Allowed on Last.fm')}</b></p><p>${tr('Songs you love here are loved on Last.fm too.')}</p><div class="inline"><button class="btn ghost" type="button" id="fmstop">${tr('Stop sending')}</button></div>`
+    : html`<form id="fmallowf"><p>${tr('To love songs on Last.fm from here, enter the shared secret of your API key and allow it on last.fm.')}</p>
+        <div class="sfields"><input class="field" name="secret" type="password" ${l.hasSecret ? '' : 'required'} maxlength="32" autocomplete="off" spellcheck="false" aria-label="${tr('Shared secret')}" placeholder="${tr(l.hasSecret ? 'Secret saved; leave empty to keep it' : 'Shared secret')}"></div>
+        <p class="note">${tr('Use the secret of the API key that ends in {end}.', { end: l.keyEnd })} <a href="https://www.last.fm/api/accounts" target="_blank" rel="noopener">${tr('Find your shared secret on Last.fm')}</a></p>
+        <div class="inline"><button class="btn" type="submit">${tr('Allow on Last.fm')}</button></div></form>`}</div>`;
 const followCard = (v, d) => card(v.card, v.name, d.user ? '' : v.intro, d.failed ? bad(v.name, d.failed) : html`
       ${connBody(v.id, d, d.user, followState(v, d), html`<form id="${v.id}f"><div class="sfields"><input class="field" name="user" value="${d.user || ''}" placeholder="${v.user()}" required maxlength="64" aria-label="${v.user()}" autocomplete="off" autocapitalize="off" spellcheck="false">${v.key ? keyField(d) : ''}</div>
         ${srow('Also fetch earlier listens', html`<button type="button" role="switch" class="tgl" id="${v.id}hist" aria-checked="${String(Boolean(d.history))}" aria-label="${tr('Also fetch earlier listens')}"><i></i></button>`, v.hist)}
         <div class="sfrom" id="${v.id}from" ${d.history ? '' : 'hidden'}>${srow('From', html`<div class="inline"><button class="btn ghost sq" type="button" id="${v.id}clr" aria-label="${tr('Everything')}" hidden>${ic('close')}</button><div class="menu" id="${v.id}cal"><button class="btn ghost" type="button" aria-haspopup="dialog" aria-expanded="false"><span>${tr('Everything')}</span>${ic('down')}</button><div class="pop cal" role="dialog" aria-label="${tr('Fetch listens from')}" hidden></div></div></div>`)}
           <div id="${v.id}at" hidden>${srow('Time', html`<div class="menu" id="${v.id}clk"><input type="hidden" name="at" value="${followFrom(d)[1]}"><button class="btn ghost" type="button" aria-haspopup="dialog" aria-expanded="false"><span></span>${ic('down')}</button><div class="pop clk" role="dialog" aria-label="${tr('Fetch listens from')}: ${tr('Time')}" hidden></div></div>`)}</div></div>
         <p class="note">${v.note()}</p>
-        <div class="inline"><button class="btn" type="submit" ${d.user && d.off ? 'disabled' : ''}>${ic('plug')}${tr(d.user ? 'Reconnect' : 'Connect')}</button>${d.user ? html`<button class="btn ghost" type="button" id="${v.id}off">${tr('Disconnect')}</button>` : ''}</div></form>`)}${!v.key || d.user ? srow('Look up genres', html`<button type="button" role="switch" class="tgl" id="${v.id}genres" aria-checked="${String(Boolean(d.genres))}" aria-label="${tr('Look up genres')}"><i></i></button>`, v.genres) : ''}${v.key && d.user ? srow('Show what plays now', html`<button type="button" role="switch" class="tgl" id="${v.id}playing" aria-checked="${String(Boolean(d.playing))}" aria-label="${tr('Show what plays now')}"><i></i></button>`, 'With how far the track is. Asks Last.fm every 10 seconds while a page is open.') : ''}${v.key && d.user ? srow('Show artist bios', html`<button type="button" role="switch" class="tgl" id="${v.id}bios" aria-checked="${String(Boolean(d.bios))}" aria-label="${tr('Show artist bios')}"><i></i></button>`, 'Sends the name of an artist to Last.fm when you open its page.') : ''}${v.key && d.user ? html`${srow('Suggest new music', html`<button type="button" role="switch" class="tgl" id="${v.id}new" aria-checked="${String(Boolean(d.new))}" aria-label="${tr('Suggest new music')}"><i></i></button>`, 'Shows artists and albums on For you that you do not know yet. Last.fm gets the names of the artists you play most.')}${srow('Look up similar artists', html`<button type="button" role="switch" class="tgl" id="${v.id}similar" aria-checked="${String(Boolean(d.similar))}" aria-label="${tr('Look up similar artists')}"><i></i></button>`, 'Shows them at the bottom of an artist page. Sends the names of your artists to Last.fm and Deezer, one a second.')}` : ''}`, ...followHead(v, d));
+        <div class="inline"><button class="btn" type="submit" ${d.user && d.off ? 'disabled' : ''}>${ic('plug')}${tr(d.user ? 'Reconnect' : 'Connect')}</button>${d.user ? html`<button class="btn ghost" type="button" id="${v.id}off">${tr('Disconnect')}</button>` : ''}</div></form>`)}${!v.key || d.user ? srow('Look up genres', html`<button type="button" role="switch" class="tgl" id="${v.id}genres" aria-checked="${String(Boolean(d.genres))}" aria-label="${tr('Look up genres')}"><i></i></button>`, v.genres) : ''}${v.key && d.user ? srow('Show what plays now', html`<button type="button" role="switch" class="tgl" id="${v.id}playing" aria-checked="${String(Boolean(d.playing))}" aria-label="${tr('Show what plays now')}"><i></i></button>`, 'With how far the track is. Asks Last.fm every 10 seconds while a page is open.') : ''}${v.key && d.user ? srow('Show artist bios', html`<button type="button" role="switch" class="tgl" id="${v.id}bios" aria-checked="${String(Boolean(d.bios))}" aria-label="${tr('Show artist bios')}"><i></i></button>`, 'Sends the name of an artist to Last.fm when you open its page.') : ''}${v.key && d.user ? html`${srow('Suggest new music', html`<button type="button" role="switch" class="tgl" id="${v.id}new" aria-checked="${String(Boolean(d.new))}" aria-label="${tr('Suggest new music')}"><i></i></button>`, 'Shows artists and albums on For you that you do not know yet. Last.fm gets the names of the artists you play most.')}${srow('Look up similar artists', html`<button type="button" role="switch" class="tgl" id="${v.id}similar" aria-checked="${String(Boolean(d.similar))}" aria-label="${tr('Look up similar artists')}"><i></i></button>`, 'Shows them at the bottom of an artist page. Sends the names of your artists to Last.fm and Deezer, one a second.')}` : ''}${d.user && d.loved ? lovedPart(d.loved) : ''}`, ...followHead(v, d));
 /** An AI service for new music on For you: the address of any service with the chat completions API of OpenAI. */
 // Ready-made AI services: only a key to fill in. The first one is chosen when nothing is connected.
 const AI_READY = [
@@ -763,6 +783,7 @@ const ndHead = (nd) => [nd.failed ? 'Not working' : !nd.on && !nd.env ? 'Not con
   { ...(nd.on && !nd.env && !nd.usesKey ? { note: tr('Needs an API key before Playtrail 0.6.1'), alarm: true }
     : { note: nd.failed || (!nd.on && !nd.env) ? tr('Shows which app is playing') : nd.off ? tr('Paused') : nd.env ? tr('Set on the server') : tr('Connected as {user}', { user: nd.user }), alarm: Boolean(nd.failed) }),
   sw: nd.on || nd.env ? connSw('navidrome', 'Navidrome', nd) : '' }];
+const jfFold = (jf) => { const [stat, fold] = jfHead(jf); return [stat, { ...fold, sw: jf.on ? connSw('jellyfin', 'Jellyfin', jf) : '' }]; };
 const ndState = (nd) => html`<p>${nd.off ? tr('Paused. What Navidrome sends itself with an API key still comes in.') : nd.env ? tr('Shows which app is playing. Set through the server\'s environment variables.') : tr('Shows which app is playing, from {url}.', { url: nd.url })}</p>${nd.on && !nd.env && !nd.usesKey ? html`<p>${tr(PW_GOES)}</p>` : ''}`;
 
 /** Goes off when you leave the page, so a drop zone does not keep its card in memory. */

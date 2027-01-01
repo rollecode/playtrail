@@ -5,7 +5,6 @@ import (
 	"context"
 	"net/http"
 	"slices"
-	"sync"
 	"time"
 
 	"playtrail/internal/store"
@@ -205,15 +204,6 @@ func (s *Server) strangerPicture(ctx context.Context, name string) string {
 		s.Log.Error("similar artists", "err", err)
 	}
 	return image
-}
-
-// lineUp waits for a turn. A visitor does not get in line: with a few slow lookups they would hold up the owner.
-func (s *Server) lineUp(r *http.Request, mu *sync.Mutex) bool {
-	if s.authed(r) {
-		mu.Lock()
-		return true
-	}
-	return mu.TryLock()
 }
 
 func (s *Server) setSimilar(w http.ResponseWriter, r *http.Request) {

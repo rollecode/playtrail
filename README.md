@@ -151,12 +151,9 @@ Your listening history lives on your server. Playtrail needs no cloud account or
 
 - Artwork and release year lookups can send artist and album names to external services. Spotify credentials are optional and only add artwork.
 - Playtrail checks GitHub for updates. That request contains nothing about you or your music.
-- Following a ListenBrainz or Last.fm account and forwarding plays are optional. Last.fm, or MusicBrainz and ListenBrainz, get to know your artists for genres only if you switch on [**Look up genres**](docs/connecting.md#genres).
-- Following a ListenBrainz or Last.fm account and forwarding plays are optional. Last.fm gets the names of the artists you open only if you switch on **Show artist bios**.
-- Following a ListenBrainz or Last.fm account and forwarding plays are optional. A connected Last.fm account is also asked for album covers.
-- Following a ListenBrainz or Last.fm account and forwarding plays are optional. Last.fm and Deezer get the names of your artists only if you switch on **Look up similar artists**.
+- Following a ListenBrainz or Last.fm account and forwarding plays are optional. With an API key, Last.fm gets the names of albums without a cover. It gets the names of your artists only if you switch on **Look up genres** or **Look up similar artists**, and of the artists you open if you switch on **Show artist bios**. MusicBrainz and ListenBrainz get to know them for genres only if you switch on [**Look up genres**](docs/connecting.md#genres) there.
 - **For you** is worked out on your server. Last.fm gets the names of the artists you play most only if you switch on [**Suggest new music**](docs/connecting.md#new-music). An [AI service](docs/connecting.md#ai-suggestions) for new music is optional, and gets the names of your most played artists when you ask it.
-- Your own Navidrome, and a [login service](docs/configuration.md#single-sign-on) you set up yourself, stay connected even then. Navidrome has its own switch.
+- Your own Navidrome and Jellyfin, and a [login service](docs/configuration.md#single-sign-on) you set up yourself, stay connected even then. Navidrome and Jellyfin have their own switches.
 - Song titles and artist names stay out of the server log.
 - Take your listens with you as CSV or ListenBrainz JSON whenever you like.
 

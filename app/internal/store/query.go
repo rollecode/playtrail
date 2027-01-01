@@ -24,6 +24,7 @@ type Item struct {
 	Last     int64  `json:"last,omitempty"`
 	Dur      int    `json:"dur,omitempty"`
 	N        int    `json:"n,omitempty"`
+	Loved    bool   `json:"loved,omitempty"` // tracks only
 }
 
 // Play is one listen in the history.
@@ -37,6 +38,7 @@ type Play struct {
 	AlbumID int64  `json:"albumId"`
 	Image   string `json:"image,omitempty"`
 	Length  int    `json:"length,omitempty"` // seconds, only from Now
+	Loved   bool   `json:"loved,omitempty"`
 }
 
 const artistNames = `(SELECT group_concat(name, ', ') FROM (SELECT a.name FROM track_artists ta JOIN artists a ON a.id=ta.artist_id WHERE ta.track_id=t.id ORDER BY ta.is_primary DESC, a.id))`
@@ -147,7 +149,11 @@ func (s *Store) topOf(kind string, since, until int64, limit int, only string, a
 
 func (s *Store) items(kind, q string, args ...any) ([]Item, error) {
 	rows, err := s.DB.Query(q, args...)
-	return scanItems(rows, err, kind)
+	items, err := scanItems(rows, err, kind)
+	if kind == "track" {
+		return s.markLovedItems(items, err)
+	}
+	return items, err
 }
 
 // Recent returns listens newest first, optionally continuing after cursor (ts,trackID).
@@ -161,7 +167,7 @@ func (s *Store) Recent(limit int, beforeTS, beforeTrack int64) ([]Play, error) {
 	rows, err := s.DB.Query(`SELECT l.ts,l.client,t.id,t.title,`+artistRefs+`,al.id,al.image FROM listens l
 		JOIN tracks t ON t.id=l.track_id JOIN albums al ON al.id=t.album_id
 		WHERE (l.ts,l.track_id) < (?,?) ORDER BY l.ts DESC, l.track_id DESC LIMIT ?`, beforeTS, beforeTrack, limit)
-	return scanPlays(rows, err)
+	return s.markLovedPlays(scanPlays(rows, err))
 }
 
 // FindListens is Recent for one track, or (track 0) for the songs whose title, artist or album matches q.
@@ -348,7 +354,11 @@ func (s *Store) GetAlbum(id int64) (*Album, error) {
 		}
 		al.Tracks = append(al.Tracks, it)
 	}
-	return al, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	al.Tracks, err = s.markLovedItems(al.Tracks, nil)
+	return al, err
 }
 
 // sortOrders maps a sort key to an ORDER BY over the columns c (plays), lt (last listen) and id.
@@ -452,6 +462,9 @@ func (s *Store) Search(q string, per int) ([]SearchHit, error) {
 	wg.Wait()
 	out := []SearchHit{}
 	for i, j := range jobs {
+		if j.kind == "track" {
+			res[i], errs[i] = s.markLovedItems(res[i], errs[i])
+		}
 		if errs[i] != nil {
 			return nil, errs[i]
 		}
@@ -483,6 +496,8 @@ func (s *Store) Now() (*Play, error) {
 	p.Title = title.String
 	p.Sub, p.Ar = splitRefs(sub.String)
 	p.Image = img.String
+	loved, _ := s.lovedAmong([]int64{p.TrackID})
+	p.Loved = loved[p.TrackID]
 	return &p, nil
 }
 

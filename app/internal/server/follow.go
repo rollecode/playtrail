@@ -437,6 +437,7 @@ func (s *Server) RunFollow(stop <-chan struct{}) {
 		s.jobs.Go(func() { s.lookupGenres(ctx) }) // it can take longer than the next round of listens can wait
 		s.jobs.Go(func() { s.lookupNew(ctx) })
 		s.jobs.Go(func() { s.lookupSimilar(ctx) })
+		s.syncLoved(ctx)
 		select {
 		case <-ctx.Done():
 			return
@@ -488,6 +489,7 @@ func (s *Server) getFollow(f follower) http.HandlerFunc {
 			out["new"] = s.St.Setting(newSwitch, "") == "1"
 			out["similar"] = s.St.Setting(similarSwitch, "") == "1"
 			out["hasKey"], out["serverKey"] = s.St.Setting(f.k("key"), "") != "", s.Cfg.LastfmKey != ""
+			out["loved"] = s.lovedState()
 		}
 		jsonOK(w, out)
 	}
@@ -535,6 +537,12 @@ func (s *Server) setFollow(f follower) http.HandlerFunc {
 			jsonErr(w, 400, err.Error())
 			return
 		}
+		if old := s.St.Setting(f.k("user"), ""); f.pre == fmFollow.pre && (old != user || in.APIKey != "") {
+			if err := s.forgetLovedSync(); err != nil {
+				jsonErr(w, 500, "Saving failed")
+				return
+			}
+		}
 		// reconnecting the same name carries on where it was, so nothing in between goes missing
 		set[f.k("history")] = "0"
 		if in.History {
@@ -552,7 +560,12 @@ func (s *Server) setFollow(f follower) http.HandlerFunc {
 			}
 		}
 		_ = s.St.DeleteSetting(f.k("status"))
-		s.jobs.Go(func() { s.followOnce(s.Ctx(), f) })
+		s.jobs.Go(func() {
+			s.followOnce(s.Ctx(), f)
+			if f.pre == fmFollow.pre {
+				s.syncLoved(s.Ctx())
+			}
+		})
 		jsonOK(w, map[string]any{"ok": true, "user": user})
 	}
 }
@@ -567,6 +580,10 @@ func (s *Server) clearFollow(f follower) http.HandlerFunc {
 		}
 		if f.pre == fmFollow.pre {
 			_ = s.St.ClearNow(fmNowClient)
+			if err := s.forgetLovedSync(); err != nil {
+				jsonErr(w, 500, "Saving failed")
+				return
+			}
 		}
 		s.Changed()
 		jsonOK(w, map[string]any{"ok": true})

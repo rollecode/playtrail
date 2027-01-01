@@ -222,11 +222,12 @@ func (s *Server) nowPlaying(l store.Listen) (changed int) {
 // apiNow tells what plays, for how many seconds already ("elapsed", when known) and when the lists changed ("ver").
 func (s *Server) apiNow(w http.ResponseWriter, _ *http.Request) {
 	s.watchLastfm()
+	s.watchLoved()
 	n, _ := s.St.Now()
 	if n != nil && s.Players.Paused(n.Sub, n.Title) {
 		n = nil // paused in the player: do not show as "now"
 	}
-	out := map[string]any{"now": n, "ver": s.ver.Load()} // ver goes up on every change, so the page knows when to reload the list
+	out := map[string]any{"now": n, "ver": s.ver.Load(), "hearts": s.hearts.Load()} // ver goes up on every change, so the page knows when to reload the list
 	if n != nil && n.Length > 0 && s.startKnown(n) {
 		out["elapsed"] = min(max(time.Now().Unix()-n.TS, 0), int64(n.Length))
 	}
