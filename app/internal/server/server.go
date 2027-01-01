@@ -64,6 +64,8 @@ type Server struct {
 	fullCover  sync.Map       // albums that got their Navidrome cover at full size since the start (navcover.go)
 	following  sync.Map       // services being fetched right now, one run each (follow.go)
 	bioMu      sync.Mutex     // one bio at a time (bios.go)
+	spMu       sync.Mutex     // one lookup for the play button at a time (spotify.go)
+	spLast     time.Time
 	outMu      sync.Mutex
 	outAt      map[string]int64 // when each service was last contacted (privacy.go)
 }
